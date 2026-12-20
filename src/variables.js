@@ -30,6 +30,9 @@ function variableDefinitions(self) {
 		{ variableId: 'marker_count', name: 'Markers of the playing file' },
 		{ variableId: 'pulpit_guest', name: 'Guest number shown on the pulpit tablet' },
 		{ variableId: 'pulpit_guest_name', name: 'Guest name shown on the pulpit tablet' },
+		{ variableId: 'module_version', name: 'Version of this module' },
+		{ variableId: 'module_latest', name: 'Newest version of this module on GitHub' },
+		{ variableId: 'module_update_available', name: 'A newer module version is out (true/false)' },
 	]
 	for (let i = 1; i <= self.guestCount; i++) {
 		defs.push({ variableId: `guest_${i}`, name: `Guest ${i} name` })
@@ -115,6 +118,11 @@ function variableValues(self) {
 	const pg = pulpit ? c.guestNumberOfSet(pulpit.current_set_id) : 0
 	v.pulpit_guest = pg || ''
 	v.pulpit_guest_name = pg ? c.guestName(guests[pg - 1]) : ''
+
+	const u = self.updates
+	v.module_version = u ? u.current : ''
+	v.module_latest = u ? u.latest : ''
+	v.module_update_available = u && u.available ? 'true' : 'false'
 	return v
 }
 

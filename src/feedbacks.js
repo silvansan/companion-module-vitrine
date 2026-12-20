@@ -146,6 +146,14 @@ function feedbackDefinitions(self) {
 				return !!(p && p.durationMs && p.durationMs - p.positionMs < fb.options.seconds * 1000)
 			},
 		},
+		update_available: {
+			type: 'boolean',
+			name: 'A new module version is out',
+			description: 'True when GitHub has a newer release of the Vitrine module than the one installed',
+			defaultStyle: { bgcolor: combineRgb(230, 180, 0), color: BLACK },
+			options: [],
+			callback: () => !!(self.updates && self.updates.available),
+		},
 		offline: {
 			type: 'boolean',
 			name: 'Agent connection lost',

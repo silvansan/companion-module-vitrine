@@ -203,6 +203,14 @@ function presetDefinitions(self) {
 		],
 		'7',
 	)
+	presets.module_version = button(
+		'Module',
+		'Module version (yellow when an update is out)',
+		`Vitrine\\nv${v('module_version')}`,
+		[],
+		[{ feedbackId: 'update_available', options: {}, style: { bgcolor: combineRgb(230, 180, 0), color: BLACK } }],
+		'14',
+	)
 	return presets
 }
 

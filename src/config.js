@@ -32,6 +32,14 @@ function getConfigFields() {
 			max: 64,
 			default: 16,
 		},
+		{
+			type: 'checkbox',
+			id: 'checkUpdates',
+			label: 'Tell me when a new version of this module is out',
+			tooltip: 'Checks GitHub from this computer every 6 hours',
+			width: 12,
+			default: true,
+		},
 	]
 }
 

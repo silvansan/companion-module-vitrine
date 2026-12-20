@@ -25,9 +25,13 @@ Presets: _Guests_ (a row of guest buttons), _Files of the selected guest_ (the f
 
 The **File picture** feedback puts the picture of a file (photo, video frame or audio card) on a button: _Picture on top, text below_ or _Whole button, darkened under the text_. The file presets already have it; on buttons made with an older version of this module, add the feedback (same guest and file number as the button) or drag the preset again. Pictures need a Vitrine agent newer than 0.2.0 on the vMix PC; with an older agent the buttons stay text-only and the log says to update it.
 
+### Updates
+
+Companion can't update a module that was imported as a package, so the module checks GitHub itself (at start and every 6 hours, from the Companion computer). When a newer version is out, the connection shows **Update available: vX.Y.Z** in the Connections list, the log says where to download it, `module_update_available` becomes `true` and the _Module_ preset turns yellow. Download the `.tgz` from the release page (or `https://<your server>/download/companion`) and import it under **Modules → Import module package**. Untick _Tell me when a new version of this module is out_ in the connection settings to stop the checks.
+
 ### Variables
 
-`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `slot_N_caption`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`.
+`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `slot_N_caption`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`, `module_version`, `module_latest`, `module_update_available`.
 
 ### Lights and mics with triggers
 
