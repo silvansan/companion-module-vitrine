@@ -34,6 +34,19 @@ function getConfigFields() {
 		},
 		{
 			type: 'dropdown',
+			id: 'caption',
+			label: 'Text on picture buttons',
+			width: 12,
+			default: 'name',
+			choices: [
+				{ id: 'name', label: 'Name, one line under the picture' },
+				{ id: 'name_length', label: 'Length and name, two lines under the picture' },
+				{ id: 'over', label: 'Name over the whole picture' },
+				{ id: 'none', label: 'No text, only the picture' },
+			],
+		},
+		{
+			type: 'dropdown',
 			id: 'scrollRow',
 			label: 'The ◀ / ▶ buttons scroll by',
 			tooltip: 'A whole page of guest or file buttons, or one row (choose how many buttons your rows have)',

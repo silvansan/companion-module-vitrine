@@ -33,7 +33,14 @@ A guest can ask from their phone to show their own files (the back tablet shows 
 
 ### Pictures on the file buttons
 
-The **File picture** feedback puts the picture of a file (photo, video frame or audio card) on a button: _Picture on top, text below_ or _Whole button, darkened under the text_. The file presets already have it; on buttons made with an older version of this module, add the feedback (same guest and file number as the button) or drag the preset again. Pictures need a Vitrine agent newer than 0.2.0 on the vMix PC; with an older agent the buttons stay text-only and the log says to update it.
+The **File picture** feedback puts the picture of a file (photo, video frame or audio card) on a button. **Text on picture buttons** in the connection settings chooses how the file presets look:
+
+- _Name, one line under the picture_ (default)
+- _Length and name, two lines under the picture_
+- _Name over the whole picture_ (picture slightly darkened)
+- _No text, only the picture_
+
+Under the picture, the strip turns red while the file is live and orange while it is sent; with the whole picture, a thin frame around it does. The feedback's _Layout_ can also be set per button; _As set on the connection_ follows the setting (buttons made with v0.2.0 do too). On buttons made with an older version of this module, add the feedback (same guest and file number as the button) or drag the preset again. Pictures need a Vitrine agent newer than 0.2.0 on the vMix PC; with an older agent the buttons stay text-only and the log says to update it.
 
 ### Updates
 

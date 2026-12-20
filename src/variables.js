@@ -57,7 +57,10 @@ function variableDefinitions(self) {
 		defs.push({ variableId: `slot_${i}_kind`, name: `Selected guest, file ${i}: photo/video/audio` })
 		defs.push({ variableId: `slot_${i}_label`, name: `Selected guest, file ${i}: button text` })
 		defs.push({ variableId: `slot_${i}_duration`, name: `Selected guest, file ${i}: duration (m:ss)` })
-		defs.push({ variableId: `slot_${i}_caption`, name: `Selected guest, file ${i}: short text under the picture` })
+		defs.push({
+			variableId: `slot_${i}_caption`,
+			name: `Selected guest, file ${i}: text on the picture button (see Text on picture buttons)`,
+		})
 	}
 	for (let i = 1; i <= 4; i++) {
 		defs.push({ variableId: `request_${i}_name`, name: `Control request ${i}: guest name` })
@@ -112,9 +115,9 @@ function variableValues(self) {
 		}
 		v[`slot_${i}_label`] = label
 		let caption = ''
-		if (a) {
-			caption = a.ready ? shortName(a.name, 20) : '(syncing)'
-			if (a.duration_ms) caption = mmss(a.duration_ms) + '\n' + caption
+		if (a && self.captionMode !== 'none') {
+			caption = a.ready ? shortName(a.name, 14) : '(syncing)'
+			if (a.duration_ms && self.captionMode === 'name_length') caption = mmss(a.duration_ms) + '\n' + caption
 		}
 		v[`slot_${i}_caption`] = caption
 	}

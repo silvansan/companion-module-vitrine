@@ -60,7 +60,11 @@ function feedbackDefinitions(self) {
 					label: 'Layout',
 					default: 'top',
 					choices: [
-						{ id: 'top', label: 'Picture on top, text below' },
+						// 'top' was "picture on top, text below" in v0.2.0: buttons made then follow the setting.
+						{ id: 'top', label: 'As set on the connection (Text on picture buttons)' },
+						{ id: 'below', label: 'Picture on top, text below' },
+						{ id: 'over', label: 'Whole picture, text over it, coloured frame while live' },
+						{ id: 'clean', label: 'Whole picture, no text, coloured frame while live' },
 						{ id: 'full', label: 'Whole button, darkened under the text' },
 					],
 				},
@@ -69,8 +73,17 @@ function feedbackDefinitions(self) {
 				const a = c.fileAt(guestOf(fb.options), fileOf(fb.options))
 				const w = (fb.image && fb.image.width) || 72
 				const h = (fb.image && fb.image.height) || 72
-				if (fb.options.layout === 'full') {
+				let layout = fb.options.layout
+				if (layout === 'top' || !layout)
+					layout = self.captionMode === 'none' ? 'clean' : self.captionMode === 'over' ? 'over' : 'below'
+				if (layout === 'full') {
 					const png64 = c.buttonImage(a, w, h, 45)
+					return png64 ? { png64, pngalignment: 'center:center' } : {}
+				}
+				if (layout === 'over' || layout === 'clean') {
+					// A few pixels smaller than the button, so the live/pending colour shows as a frame.
+					const f = Math.max(2, Math.round(w / 24))
+					const png64 = c.buttonImage(a, w - 2 * f, h - 2 * f, layout === 'over' ? 20 : 0)
 					return png64 ? { png64, pngalignment: 'center:center' } : {}
 				}
 				const png64 = c.buttonImage(a, w, Math.min(h, Math.round((w * 9) / 16)), 0)

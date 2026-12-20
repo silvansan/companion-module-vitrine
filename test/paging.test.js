@@ -170,3 +170,40 @@ test('each arrow can scroll its own number of buttons', () => {
 	self.turnPage('files', 'first')
 	assert.strictEqual(self.values.file_first, 1)
 })
+
+test('text on picture buttons follows the connection setting', () => {
+	const self = instance()
+	self.client.catalog.assets[2].duration_ms = 90000
+	self.client.catalog.assets[2].kind = 'video'
+	const asked = []
+	self.client.buttonImage = (a, w, h, dim) => (asked.push([w, h, dim]), 'PNG')
+	const { feedbackDefinitions } = require('../src/feedbacks')
+	const fb = () =>
+		feedbackDefinitions(self).file_image.callback({
+			options: { guest: 0, file: 2, layout: 'top' },
+			image: { width: 72, height: 72 },
+		})
+
+	self.refresh()
+	assert.strictEqual(self.values.slot_2_caption, 'F2')
+	assert.deepStrictEqual(fb(), { png64: 'PNG', pngalignment: 'center:top' })
+
+	self.captionMode = 'name_length'
+	self.refresh()
+	assert.strictEqual(self.values.slot_2_caption, '1:30\nF2')
+
+	self.captionMode = 'over'
+	self.refresh()
+	assert.strictEqual(self.values.slot_2_caption, 'F2')
+	assert.deepStrictEqual(fb(), { png64: 'PNG', pngalignment: 'center:center' })
+
+	self.captionMode = 'none'
+	self.refresh()
+	assert.strictEqual(self.values.slot_2_caption, '')
+	fb()
+	assert.deepStrictEqual(asked, [
+		[72, 41, 0],
+		[66, 66, 20],
+		[66, 66, 0],
+	])
+})

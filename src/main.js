@@ -17,6 +17,7 @@ class VitrineInstance extends InstanceBase {
 		this.guestCount = 8
 		this.slotCount = 16
 		this.scrollRow = 0 // 0: scroll a whole page; N: scroll one row of N buttons
+		this.captionMode = 'name'
 		this.client = new VitrineClient()
 		this.client.on('connection', () => {
 			this.showStatus()
@@ -55,6 +56,7 @@ class VitrineInstance extends InstanceBase {
 		this.guestCount = Math.max(1, Math.min(32, Number(config.guests) || 8))
 		this.slotCount = Math.max(1, Math.min(64, Number(config.slots) || 16))
 		this.scrollRow = Math.max(0, Math.min(16, Number(config.scrollRow) || 0))
+		this.captionMode = ['name', 'name_length', 'over', 'none'].includes(config.caption) ? config.caption : 'name'
 		this.setActionDefinitions(actionDefinitions(this))
 		this.setFeedbackDefinitions(feedbackDefinitions(this))
 		this.setVariableDefinitions(variableDefinitions(this))

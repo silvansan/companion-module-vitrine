@@ -190,5 +190,5 @@ test('file feedback and presets use the picture', () => {
 	const { variableValues } = require('../src/variables')
 	const v = variableValues(self)
 	assert.strictEqual(v.slot_1_caption, 'Welcome')
-	assert.strictEqual(v.slot_2_caption, '1:30\n(syncing)')
+	assert.strictEqual(v.slot_2_caption, '(syncing)')
 })
