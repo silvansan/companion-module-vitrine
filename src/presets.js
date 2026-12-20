@@ -7,15 +7,22 @@ const ORANGE = combineRgb(230, 130, 0)
 const BLUE = combineRgb(0, 80, 180)
 const BLACK = combineRgb(0, 0, 0)
 
-function button(category, name, text, actions, feedbacks, size) {
+function button(category, name, text, actions, feedbacks, size, alignment) {
 	return {
 		type: 'button',
 		category,
 		name,
-		style: { text, size: size || 'auto', color: WHITE, bgcolor: DARK },
+		style: { text, size: size || 'auto', color: WHITE, bgcolor: DARK, alignment: alignment || 'center:center' },
 		steps: [{ down: actions, up: [] }],
 		feedbacks: feedbacks || [],
 	}
+}
+
+function liveAndPending(f) {
+	return [
+		{ feedbackId: 'file_live', options: { guest: 0, file: f }, style: { bgcolor: RED, color: WHITE } },
+		{ feedbackId: 'file_pending', options: { guest: 0, file: f }, style: { bgcolor: ORANGE, color: BLACK } },
+	]
 }
 
 function presetDefinitions(self) {
@@ -57,15 +64,24 @@ function presetDefinitions(self) {
 	)
 
 	for (let f = 1; f <= self.slotCount; f++) {
+		// With the file's picture on top; the strip below turns red while live.
 		presets[`file_${f}`] = button(
 			'Files of the selected guest',
 			`File ${f}`,
+			v(`slot_${f}_caption`),
+			[{ actionId: 'toggle_file', options: { guest: 0, file: f, from: 'start' } }],
+			[{ feedbackId: 'file_image', options: { guest: 0, file: f, layout: 'top' } }, ...liveAndPending(f)],
+			'7',
+			'center:bottom',
+		)
+	}
+	for (let f = 1; f <= self.slotCount; f++) {
+		presets[`file_text_${f}`] = button(
+			'Files of the selected guest (text only)',
+			`File ${f} (text)`,
 			v(`slot_${f}_label`),
 			[{ actionId: 'toggle_file', options: { guest: 0, file: f, from: 'start' } }],
-			[
-				{ feedbackId: 'file_live', options: { guest: 0, file: f }, style: { bgcolor: RED, color: WHITE } },
-				{ feedbackId: 'file_pending', options: { guest: 0, file: f }, style: { bgcolor: ORANGE, color: BLACK } },
-			],
+			liveAndPending(f),
 			'7',
 		)
 	}
@@ -186,6 +202,14 @@ function presetDefinitions(self) {
 			},
 		],
 		'7',
+	)
+	presets.module_version = button(
+		'Module',
+		'Module version (yellow when an update is out)',
+		`Vitrine\\nv${v('module_version')}`,
+		[],
+		[{ feedbackId: 'update_available', options: {}, style: { bgcolor: combineRgb(230, 180, 0), color: BLACK } }],
+		'14',
 	)
 	return presets
 }

@@ -6,16 +6,15 @@ const { actionDefinitions } = require('./actions')
 const { feedbackDefinitions } = require('./feedbacks')
 const { variableDefinitions, variableValues } = require('./variables')
 const { presetDefinitions } = require('./presets')
+const { UpdateChecker } = require('./updates')
 
 class VitrineInstance extends InstanceBase {
 	constructor(internal) {
 		super(internal)
 		this.selectedGuest = 1
 		this.client = new VitrineClient()
-		this.client.on('connection', (ok, error) => {
-			if (ok) this.updateStatus(InstanceStatus.Ok)
-			else if (error && error.includes('API key')) this.updateStatus(InstanceStatus.BadConfig, error)
-			else this.updateStatus(InstanceStatus.ConnectionFailure, error || 'Not connected')
+		this.client.on('connection', () => {
+			this.showStatus()
 			this.refresh()
 		})
 		this.client.on('catalog', () => {
@@ -23,6 +22,20 @@ class VitrineInstance extends InstanceBase {
 			this.refresh()
 		})
 		this.client.on('state', () => this.refresh())
+		this.updates = new UpdateChecker()
+		this.updates.on('checked', () => {
+			if (this.updates.available) {
+				this.log(
+					'warn',
+					`Vitrine module v${this.updates.latest} is available (this is v${this.updates.current}). ` +
+						`Download it from ${this.updates.page} and import it under Modules → Import module package.`,
+				)
+			}
+			this.showStatus()
+			this.refresh()
+		})
+		this.client.on('images', () => this.checkFeedbacks('file_image'))
+		this.client.on('log', (level, msg) => this.log(level, msg))
 	}
 
 	async init(config, _isFirstInit, secrets) {
@@ -43,11 +56,27 @@ class VitrineInstance extends InstanceBase {
 		this.updateStatus(InstanceStatus.Connecting)
 		this.client.configure({ host: config.host, port: config.port, apiKey })
 		this.client.start()
+		if (config.checkUpdates === false) this.updates.stop()
+		else if (!this.updates.timer) this.updates.start()
 		this.refresh()
 	}
 
 	async destroy() {
 		this.client.stop()
+		this.updates.stop()
+	}
+
+	// The connection status, with a note when a newer module version is out (shown in
+	// Companion's Connections list next to the status).
+	showStatus() {
+		const c = this.client
+		const update =
+			this.config && this.config.checkUpdates !== false && this.updates.available
+				? `Update available: v${this.updates.latest}`
+				: ''
+		if (c.connected) this.updateStatus(InstanceStatus.Ok, update || null)
+		else if (c.error && c.error.includes('API key')) this.updateStatus(InstanceStatus.BadConfig, c.error)
+		else if (this.config) this.updateStatus(InstanceStatus.ConnectionFailure, c.error || 'Not connected')
 	}
 
 	getConfigFields() {

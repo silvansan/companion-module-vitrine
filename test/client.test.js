@@ -104,3 +104,77 @@ test('agent address may include http:// and a port', () => {
 	c.configure({ host: ' http://192.168.1.105:8090/ ', port: 8090, apiKey: 'vik_x' })
 	assert.equal(c.base, 'http://192.168.1.105:8090')
 })
+
+test('button pictures are fetched as PNG once and cached', async () => {
+	const http = require('node:http')
+	const png = Buffer.from('89504e470d0a1a0a', 'hex')
+	const seen = []
+	const server = http.createServer((req, res) => {
+		seen.push({ url: req.url, auth: req.headers.authorization })
+		if (req.url.startsWith('/m/thumb/7')) {
+			res.writeHead(200, { 'Content-Type': 'image/jpeg' }) // like an older agent
+			return res.end('jpeg')
+		}
+		res.writeHead(200, { 'Content-Type': 'image/png' })
+		res.end(png)
+	})
+	await new Promise((r) => server.listen(0, '127.0.0.1', r))
+	try {
+		const c = new VitrineClient()
+		c.configure({ host: '127.0.0.1', port: server.address().port, apiKey: 'vik_test' })
+		const asset = { id: 5, ready: true, thumb: '/m/thumb/5?v=abc-1' }
+		assert.strictEqual(c.buttonImage({ ...asset, ready: false }, 72, 41), null)
+		const loaded = new Promise((r) => c.once('images', r))
+		assert.strictEqual(c.buttonImage(asset, 72, 41, 0), null) // loading
+		await loaded
+		assert.strictEqual(c.buttonImage(asset, 72, 41, 0), png.toString('base64'))
+		assert.strictEqual(seen.length, 1)
+		assert.strictEqual(seen[0].url, '/m/thumb/5?v=abc-1&w=72&h=41&dim=0')
+		assert.strictEqual(seen[0].auth, 'Bearer vik_test')
+
+		const warned = new Promise((r) => c.once('log', (level, msg) => r(msg)))
+		c.buttonImage({ id: 7, ready: true, thumb: '/m/thumb/7?v=x' }, 72, 41, 0)
+		assert.match(await warned, /Update the Vitrine agent/)
+		assert.strictEqual(c.buttonImage(asset, 72, 72, 45), null) // no more requests
+		assert.strictEqual(seen.length, 2)
+	} finally {
+		server.close()
+	}
+})
+
+test('file feedback and presets use the picture', () => {
+	const self = { client: fakeClient(), selectedGuest: 1, guestCount: 2, slotCount: 2, label: 'vitrine' }
+	self.client.apiKey = 'vik_x'
+	self.client.base = 'http://127.0.0.1:1'
+	const asked = []
+	self.client.buttonImage = (a, w, h, dim) => (asked.push([a.id, w, h, dim]), 'PNG')
+	self.client.catalog.assets[5].ready = true
+	const { feedbackDefinitions } = require('../src/feedbacks')
+	const fb = feedbackDefinitions(self).file_image
+	assert.deepStrictEqual(
+		fb.callback({ options: { guest: 0, file: 1, layout: 'top' }, image: { width: 72, height: 58 } }),
+		{
+			png64: 'PNG',
+			pngalignment: 'center:top',
+		},
+	)
+	assert.deepStrictEqual(
+		fb.callback({ options: { guest: 0, file: 1, layout: 'full' }, image: { width: 72, height: 58 } }),
+		{
+			png64: 'PNG',
+			pngalignment: 'center:center',
+		},
+	)
+	assert.deepStrictEqual(asked, [
+		[5, 72, 41, 0],
+		[5, 72, 58, 45],
+	])
+	const { presetDefinitions } = require('../src/presets')
+	const p = presetDefinitions(self).file_1
+	assert.strictEqual(p.feedbacks[0].feedbackId, 'file_image')
+	assert.strictEqual(p.style.text, '$(vitrine:slot_1_caption)')
+	const { variableValues } = require('../src/variables')
+	const v = variableValues(self)
+	assert.strictEqual(v.slot_1_caption, 'Welcome')
+	assert.strictEqual(v.slot_2_caption, '1:30\n(syncing)')
+})
