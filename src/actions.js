@@ -6,7 +6,24 @@ const guestOption = {
 	min: 0,
 	max: 64,
 }
-const fileOption = { type: 'number', id: 'file', label: 'File number', default: 1, min: 1, max: 999 }
+const fileOption = {
+	type: 'number',
+	id: 'file',
+	label: 'File number (with guest 0: button on the current file page)',
+	default: 1,
+	min: 1,
+	max: 999,
+}
+const pageWhatOption = {
+	type: 'dropdown',
+	id: 'what',
+	label: 'Buttons',
+	default: 'files',
+	choices: [
+		{ id: 'files', label: 'File buttons' },
+		{ id: 'guests', label: 'Guest buttons' },
+	],
+}
 const fromOption = {
 	type: 'dropdown',
 	id: 'from',
@@ -21,6 +38,8 @@ const fromOption = {
 function actionDefinitions(self) {
 	const c = self.client
 	const guestOf = (opt) => (opt.guest > 0 ? opt.guest : self.selectedGuest)
+	// Guest 0 is the dynamic page: the file number counts from the current file page.
+	const fileOf = (opt) => (opt.guest > 0 ? opt.file : self.fileOnPage(opt.file))
 	const run = async (fn) => {
 		try {
 			await fn()
@@ -42,16 +61,17 @@ function actionDefinitions(self) {
 						{ id: 'number', label: 'Guest number' },
 						{ id: 'next', label: 'Next guest' },
 						{ id: 'prev', label: 'Previous guest' },
+						{ id: 'page', label: 'Guest button on the current guest page' },
 					],
 				},
 				{
 					type: 'number',
 					id: 'guest',
-					label: 'Guest number',
+					label: 'Guest number (or button number on the page)',
 					default: 1,
 					min: 1,
 					max: 64,
-					isVisible: (o) => o.mode === 'number',
+					isVisible: (o) => o.mode === 'number' || o.mode === 'page',
 				},
 			],
 			callback: (ev) => {
@@ -59,19 +79,39 @@ function actionDefinitions(self) {
 				let g = self.selectedGuest
 				if (ev.options.mode === 'next') g = (g % count) + 1
 				else if (ev.options.mode === 'prev') g = g <= 1 ? count : g - 1
+				else if (ev.options.mode === 'page') g = self.guestOnPage(ev.options.guest)
 				else g = ev.options.guest
+				if (g > c.guests().length && c.guests().length > 0) return
 				self.selectGuest(g)
 			},
+		},
+		page: {
+			name: 'Scroll the guest or file buttons (next / previous page)',
+			options: [
+				pageWhatOption,
+				{
+					type: 'dropdown',
+					id: 'dir',
+					label: 'Direction',
+					default: 'next',
+					choices: [
+						{ id: 'next', label: 'Next page (right)' },
+						{ id: 'prev', label: 'Previous page (left)' },
+						{ id: 'first', label: 'First page' },
+					],
+				},
+			],
+			callback: (ev) => self.turnPage(ev.options.what, ev.options.dir),
 		},
 		toggle_file: {
 			name: 'Toggle file (tap: live, tap again: back to the default input)',
 			options: [guestOption, fileOption, fromOption],
-			callback: (ev) => run(() => c.toggle(guestOf(ev.options), ev.options.file, ev.options.from)),
+			callback: (ev) => run(() => c.toggle(guestOf(ev.options), fileOf(ev.options), ev.options.from)),
 		},
 		take_file: {
 			name: 'Take file (always put it live)',
 			options: [guestOption, fileOption, fromOption],
-			callback: (ev) => run(() => c.take(guestOf(ev.options), ev.options.file, ev.options.from)),
+			callback: (ev) => run(() => c.take(guestOf(ev.options), fileOf(ev.options), ev.options.from)),
 		},
 		clear: {
 			name: 'Clear screen (back to the default input)',
@@ -139,6 +179,36 @@ function actionDefinitions(self) {
 				return run(() => c.addMarker(label))
 			},
 		},
+		answer_request: {
+			name: 'Answer a guest asking for control (give / decline)',
+			description:
+				'Guests can ask from their phone to show their own files. Same as Give control / Decline on the back tablet.',
+			options: [
+				{ type: 'number', id: 'request', label: 'Request number (1 = oldest waiting)', default: 1, min: 1, max: 8 },
+				{
+					type: 'dropdown',
+					id: 'answer',
+					label: 'Answer',
+					default: 'give',
+					choices: [
+						{ id: 'give', label: 'Give control (until midnight)' },
+						{ id: 'decline', label: 'Decline' },
+					],
+				},
+			],
+			callback: (ev) => run(() => c.answerRequest(ev.options.request, ev.options.answer === 'give')),
+		},
+		take_control_back: {
+			name: 'Take control back from guests',
+			options: [guestOption],
+			callback: (ev) =>
+				run(async () => {
+					const setId = ev.options.guest > 0 ? (c.guests()[ev.options.guest - 1] || {}).id : 0
+					for (const ctl of c.controls()) {
+						if (!setId || ctl.set_id === setId) await c.setControl(ctl.set_id, false)
+					}
+				}),
+		},
 		send_pulpit: {
 			name: 'Show guest on the pulpit tablet',
 			options: [guestOption],
@@ -157,4 +227,4 @@ function actionDefinitions(self) {
 	}
 }
 
-module.exports = { actionDefinitions }
+module.exports = { actionDefinitions, pageWhatOption }

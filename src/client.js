@@ -355,6 +355,30 @@ class VitrineClient extends EventEmitter {
 		return this.post('/api/markers', { asset_id: p.assetId, t_ms: p.positionMs, label: label || '' })
 	}
 
+	// ---------- guests asking to control the screen from their phone ----------
+
+	// Open requests, oldest first: { set_id, guest, by, at, elsewhere }.
+	requests() {
+		const list = (this.status && this.status.requests) || []
+		return [...list].sort((a, b) => String(a.at).localeCompare(String(b.at)))
+	}
+
+	// Guests who have control now: { set_id, guest, until }.
+	controls() {
+		return (this.status && this.status.controls) || []
+	}
+
+	// Give (on) or decline/take back (off) control, like the back tablet's buttons.
+	setControl(setId, on) {
+		return this.post('/api/control', { set_id: setId, on: !!on })
+	}
+
+	async answerRequest(n, give) {
+		const r = this.requests()[n - 1]
+		if (!r) return
+		return this.setControl(r.set_id, give)
+	}
+
 	sendToPulpit(guest) {
 		return this.post('/api/pulpit', { guest })
 	}

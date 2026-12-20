@@ -21,6 +21,14 @@ Guests are numbered like the chips on the tablet (1 = first guest of the current
 
 Presets: _Guests_ (a row of guest buttons), _Files of the selected guest_ (the file's picture with its name and length below, the strip under the picture red while live and orange while being sent), _Files of the selected guest (text only)_ (the older text buttons, from `slot_N_label`), _Screen_ (Clear screen, Now live), _Video and audio_, _Markers_, _Pulpit tablet_.
 
+### Scrolling (more guests or files than buttons)
+
+The guest and file buttons show one page at a time. **◀ / ▶** buttons (presets in _Guests_ and _Files of the selected guest_, action **Scroll the guest or file buttons**) go to the previous or next page; they turn blue when there is more that way and show `page/pages`. Choosing another guest starts their files on the first page. With guest `0`, the file number in **Toggle file**, **Take file** and the file feedbacks counts from the current page, so file button 1 is the first file on the page shown; with a guest number it is always that file. Guest buttons use **Select guest → Guest button on the current guest page**. Variables: `file_page`, `file_pages`, `guest_page`, `guest_pages`.
+
+### Guests asking for control
+
+A guest can ask from their phone to show their own files (the back tablet shows _Give control_ / _Decline_). The _Control requests_ presets do the same on the Stream Deck: the button turns red with the guest's name while they wait; **press** gives control (until midnight), **hold for 1 second** declines. Request 1 is the oldest one waiting. _Take control back from all guests_ is green while a guest has control. Actions **Answer a guest asking for control** and **Take control back from guests**; feedbacks **A guest is asking for control** and **A guest controls the screen from their phone**; variables `request_count`, `request_N_name`, `request_N_label`, `control_count`, `control_names`.
+
 ### Pictures on the file buttons
 
 The **File picture** feedback puts the picture of a file (photo, video frame or audio card) on a button: _Picture on top, text below_ or _Whole button, darkened under the text_. The file presets already have it; on buttons made with an older version of this module, add the feedback (same guest and file number as the button) or drag the preset again. Pictures need a Vitrine agent newer than 0.2.0 on the vMix PC; with an older agent the buttons stay text-only and the log says to update it.

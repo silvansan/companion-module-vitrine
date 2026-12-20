@@ -143,7 +143,18 @@ test('button pictures are fetched as PNG once and cached', async () => {
 })
 
 test('file feedback and presets use the picture', () => {
-	const self = { client: fakeClient(), selectedGuest: 1, guestCount: 2, slotCount: 2, label: 'vitrine' }
+	const self = {
+		client: fakeClient(),
+		selectedGuest: 1,
+		guestCount: 2,
+		slotCount: 2,
+		label: 'vitrine',
+		filePage: 0,
+		guestPage: 0,
+		fileOnPage: (n) => n,
+		guestOnPage: (n) => n,
+		pageCount: () => 1,
+	}
 	self.client.apiKey = 'vik_x'
 	self.client.base = 'http://127.0.0.1:1'
 	const asked = []

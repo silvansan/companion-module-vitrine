@@ -12,6 +12,10 @@ class VitrineInstance extends InstanceBase {
 	constructor(internal) {
 		super(internal)
 		this.selectedGuest = 1
+		this.filePage = 0 // pages of the file buttons, 0-based
+		this.guestPage = 0
+		this.guestCount = 8
+		this.slotCount = 16
 		this.client = new VitrineClient()
 		this.client.on('connection', () => {
 			this.showStatus()
@@ -84,14 +88,57 @@ class VitrineInstance extends InstanceBase {
 	}
 
 	selectGuest(n) {
+		const before = this.selectedGuest
 		this.selectedGuest = Math.max(1, Number(n) || 1)
 		this.clampGuest()
+		if (this.selectedGuest !== before) this.filePage = 0
+		// Keep the selected guest on the guest page that is shown.
+		this.guestPage = Math.floor((this.selectedGuest - 1) / this.guestCount)
 		this.refresh()
 	}
 
 	clampGuest() {
 		const count = this.client.guests().length
 		if (count > 0 && this.selectedGuest > count) this.selectedGuest = count
+		this.filePage = Math.min(this.filePage, this.pageCount('files') - 1)
+		this.guestPage = Math.min(this.guestPage, this.pageCount('guests') - 1)
+	}
+
+	// Paging: the file buttons show files filePage*slotCount+1 …, the guest buttons
+	// guests guestPage*guestCount+1 …, so any number fits on a few buttons.
+	pageCount(what) {
+		const n = what === 'guests' ? this.client.guests().length : this.client.files(this.selectedGuest).length
+		const size = what === 'guests' ? this.guestCount : this.slotCount
+		return Math.max(1, Math.ceil(n / size))
+	}
+
+	page(what) {
+		return what === 'guests' ? this.guestPage : this.filePage
+	}
+
+	canPage(what, dir) {
+		const p = this.page(what)
+		return dir === 'prev' ? p > 0 : p < this.pageCount(what) - 1
+	}
+
+	turnPage(what, dir) {
+		const count = this.pageCount(what)
+		let p = this.page(what)
+		if (dir === 'first') p = 0
+		else if (dir === 'prev') p = Math.max(0, p - 1)
+		else p = Math.min(count - 1, p + 1)
+		if (what === 'guests') this.guestPage = p
+		else this.filePage = p
+		this.refresh()
+	}
+
+	// File number of the file button `slot` on the current page.
+	fileOnPage(slot) {
+		return this.filePage * this.slotCount + slot
+	}
+
+	guestOnPage(slot) {
+		return this.guestPage * this.guestCount + slot
 	}
 
 	// Variables and feedbacks follow every state message (several per second
