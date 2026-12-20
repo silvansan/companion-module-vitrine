@@ -40,6 +40,11 @@ function actionDefinitions(self) {
 	const guestOf = (opt) => (opt.guest > 0 ? opt.guest : self.selectedGuest)
 	// Guest 0 is the dynamic page: the file number counts from the current file page.
 	const fileOf = (opt) => (opt.guest > 0 ? opt.file : self.fileOnPage(opt.file))
+	// File buttons of the dynamic page (guest 0) tell the scrolling how many there are.
+	const trackFile = {
+		subscribe: (a) => self.trackButton('files', 'a' + a.id, a.options.guest > 0 ? 0 : Number(a.options.file) || 0),
+		unsubscribe: (a) => self.trackButton('files', 'a' + a.id, 0),
+	}
 	const run = async (fn) => {
 		try {
 			await fn()
@@ -74,6 +79,9 @@ function actionDefinitions(self) {
 					isVisible: (o) => o.mode === 'number' || o.mode === 'page',
 				},
 			],
+			subscribe: (a) =>
+				self.trackButton('guests', 'a' + a.id, a.options.mode === 'page' ? Number(a.options.guest) || 0 : 0),
+			unsubscribe: (a) => self.trackButton('guests', 'a' + a.id, 0),
 			callback: (ev) => {
 				const count = Math.max(1, c.guests().length)
 				let g = self.selectedGuest
@@ -115,11 +123,13 @@ function actionDefinitions(self) {
 		toggle_file: {
 			name: 'Toggle file (tap: live, tap again: back to the default input)',
 			options: [guestOption, fileOption, fromOption],
+			...trackFile,
 			callback: (ev) => run(() => c.toggle(guestOf(ev.options), fileOf(ev.options), ev.options.from)),
 		},
 		take_file: {
 			name: 'Take file (always put it live)',
 			options: [guestOption, fileOption, fromOption],
+			...trackFile,
 			callback: (ev) => run(() => c.take(guestOf(ev.options), fileOf(ev.options), ev.options.from)),
 		},
 		clear: {

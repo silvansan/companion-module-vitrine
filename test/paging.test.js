@@ -207,3 +207,22 @@ test('text on picture buttons follows the connection setting', () => {
 		[66, 66, 0],
 	])
 })
+
+test('scrolling uses the number of file buttons really placed', async () => {
+	const self = instance()
+	self.slotCount = 16 // the setting is larger than the deck
+	self.refresh()
+	assert.ok(!self.canPage('files', 'next')) // 7 files fit on 16 buttons
+	const { actionDefinitions } = require('../src/actions')
+	const a = actionDefinitions(self).toggle_file
+	for (let f = 1; f <= 4; f++) a.subscribe({ id: 'b' + f, options: { guest: 0, file: f } })
+	a.subscribe({ id: 'other', options: { guest: 2, file: 9 } }) // a fixed file button doesn't count
+	assert.strictEqual(self.size('files'), 4)
+	assert.ok(self.canPage('files', 'next'))
+	self.turnPage('files', 'next')
+	assert.strictEqual(self.values.slot_1_name, 'F5')
+	for (let f = 1; f <= 4; f++) a.unsubscribe({ id: 'b' + f, options: {} })
+	assert.strictEqual(self.size('files'), 16)
+	await new Promise((r) => setTimeout(r, 80))
+	assert.strictEqual(self.values.slot_1_name, 'F1') // back to the start: everything fits again
+})

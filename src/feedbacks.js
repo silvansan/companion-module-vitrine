@@ -27,6 +27,14 @@ function feedbackDefinitions(self) {
 		label: 'Guest number counts from the current guest page',
 		default: false,
 	}
+	const trackFile = {
+		subscribe: (fb) => self.trackButton('files', 'f' + fb.id, fb.options.guest > 0 ? 0 : Number(fb.options.file) || 0),
+		unsubscribe: (fb) => self.trackButton('files', 'f' + fb.id, 0),
+	}
+	const trackGuest = {
+		subscribe: (fb) => self.trackButton('guests', 'f' + fb.id, fb.options.onPage ? Number(fb.options.guest) || 0 : 0),
+		unsubscribe: (fb) => self.trackButton('guests', 'f' + fb.id, 0),
+	}
 	const assetAt = (opt) => {
 		const a = c.fileAt(guestOf(opt), fileOf(opt))
 		return a ? a.id : 0
@@ -34,6 +42,7 @@ function feedbackDefinitions(self) {
 
 	return {
 		file_live: {
+			...trackFile,
 			type: 'boolean',
 			name: 'File is live',
 			defaultStyle: { bgcolor: RED, color: WHITE },
@@ -41,6 +50,7 @@ function feedbackDefinitions(self) {
 			callback: (fb) => c.isLive(assetAt(fb.options)),
 		},
 		file_pending: {
+			...trackFile,
 			type: 'boolean',
 			name: 'File is being sent to vMix',
 			defaultStyle: { bgcolor: ORANGE, color: BLACK },
@@ -48,6 +58,7 @@ function feedbackDefinitions(self) {
 			callback: (fb) => c.isPending(assetAt(fb.options)),
 		},
 		file_image: {
+			...trackFile,
 			type: 'advanced',
 			name: 'File picture',
 			description: 'Shows the picture of the file (photo, video frame or audio card) on the button',
@@ -91,6 +102,7 @@ function feedbackDefinitions(self) {
 			},
 		},
 		guest_selected: {
+			...trackGuest,
 			type: 'boolean',
 			name: 'Guest is selected',
 			defaultStyle: { bgcolor: BLUE, color: WHITE },
@@ -98,6 +110,7 @@ function feedbackDefinitions(self) {
 			callback: (fb) => self.selectedGuest === pageGuest(fb.options),
 		},
 		guest_live: {
+			...trackGuest,
 			type: 'boolean',
 			name: 'Something of this guest is live',
 			defaultStyle: { bgcolor: RED, color: WHITE },
