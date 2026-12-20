@@ -143,7 +143,21 @@ test('button pictures are fetched as PNG once and cached', async () => {
 })
 
 test('file feedback and presets use the picture', () => {
-	const self = { client: fakeClient(), selectedGuest: 1, guestCount: 2, slotCount: 2, label: 'vitrine' }
+	const self = {
+		client: fakeClient(),
+		selectedGuest: 1,
+		guestCount: 2,
+		slotCount: 2,
+		label: 'vitrine',
+		fileOffset: 0,
+		guestOffset: 0,
+		fileOnPage: (n) => n,
+		guestOnPage: (n) => n,
+		total: () => 0,
+		offset: () => 0,
+		size: () => 2,
+		maxOffset: () => 0,
+	}
 	self.client.apiKey = 'vik_x'
 	self.client.base = 'http://127.0.0.1:1'
 	const asked = []
@@ -176,5 +190,5 @@ test('file feedback and presets use the picture', () => {
 	const { variableValues } = require('../src/variables')
 	const v = variableValues(self)
 	assert.strictEqual(v.slot_1_caption, 'Welcome')
-	assert.strictEqual(v.slot_2_caption, '1:30\n(syncing)')
+	assert.strictEqual(v.slot_2_caption, '(syncing)')
 })

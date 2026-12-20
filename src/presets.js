@@ -34,13 +34,37 @@ function presetDefinitions(self) {
 			'Guests',
 			`Guest ${g}`,
 			v(`guest_${g}`),
-			[{ actionId: 'select_guest', options: { mode: 'number', guest: g } }],
+			[{ actionId: 'select_guest', options: { mode: 'page', guest: g } }],
 			[
-				{ feedbackId: 'guest_selected', options: { guest: g }, style: { bgcolor: BLUE, color: WHITE } },
-				{ feedbackId: 'guest_live', options: { guest: g }, style: { bgcolor: RED, color: WHITE } },
+				{ feedbackId: 'guest_selected', options: { guest: g, onPage: true }, style: { bgcolor: BLUE, color: WHITE } },
+				{ feedbackId: 'guest_live', options: { guest: g, onPage: true }, style: { bgcolor: RED, color: WHITE } },
 			],
 			'14',
 		)
+	}
+	for (const what of ['guests', 'files']) {
+		const label = what === 'guests' ? 'Guests' : 'Files'
+		const cat = what === 'guests' ? 'Guests' : 'Files of the selected guest'
+		const page = what === 'guests' ? v('guest_range') : v('file_range')
+		const grey = combineRgb(70, 70, 70)
+		presets[`${what}_page_prev`] = button(
+			cat,
+			`${label}: previous page (left)`,
+			`◀\\n${label}\\n${page}`,
+			[{ actionId: 'page', options: { what, dir: 'prev' } }],
+			[{ feedbackId: 'can_page', options: { what, dir: 'prev' }, style: { bgcolor: BLUE, color: WHITE } }],
+			'14',
+		)
+		presets[`${what}_page_prev`].style.color = grey
+		presets[`${what}_page_next`] = button(
+			cat,
+			`${label}: next page (right)`,
+			`▶\\n${label}\\n${page}`,
+			[{ actionId: 'page', options: { what, dir: 'next' } }],
+			[{ feedbackId: 'can_page', options: { what, dir: 'next' }, style: { bgcolor: BLUE, color: WHITE } }],
+			'14',
+		)
+		presets[`${what}_page_next`].style.color = grey
 	}
 	presets.guest_prev = button('Guests', 'Previous guest', '◀ Guest', [
 		{ actionId: 'select_guest', options: { mode: 'prev', guest: 1 } },
@@ -197,6 +221,42 @@ function presetDefinitions(self) {
 		[
 			{
 				feedbackId: 'guest_on_pulpit',
+				options: { guest: 0 },
+				style: { bgcolor: combineRgb(0, 120, 60), color: WHITE },
+			},
+		],
+		'7',
+	)
+	for (let r = 1; r <= 4; r++) {
+		// Red with the guest's name while they wait. Short press gives control, hold 1 s declines.
+		const p = button(
+			'Control requests',
+			`Control request ${r} (press: give, hold: decline)`,
+			v(`request_${r}_label`),
+			[],
+			[{ feedbackId: 'access_request', options: { request: r }, style: { bgcolor: RED, color: WHITE } }],
+			'7',
+		)
+		p.steps = [
+			{
+				down: [],
+				up: [{ actionId: 'answer_request', options: { request: r, answer: 'give' } }],
+				1000: {
+					options: { runWhileHeld: true },
+					actions: [{ actionId: 'answer_request', options: { request: r, answer: 'decline' } }],
+				},
+			},
+		]
+		presets[`request_${r}`] = p
+	}
+	presets.control_back = button(
+		'Control requests',
+		'Take control back from all guests',
+		`Take control back\\n${v('control_names')}`,
+		[{ actionId: 'take_control_back', options: { guest: 0 } }],
+		[
+			{
+				feedbackId: 'guest_has_control',
 				options: { guest: 0 },
 				style: { bgcolor: combineRgb(0, 120, 60), color: WHITE },
 			},

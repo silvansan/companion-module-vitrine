@@ -30,19 +30,41 @@ function variableDefinitions(self) {
 		{ variableId: 'marker_count', name: 'Markers of the playing file' },
 		{ variableId: 'pulpit_guest', name: 'Guest number shown on the pulpit tablet' },
 		{ variableId: 'pulpit_guest_name', name: 'Guest name shown on the pulpit tablet' },
+		{ variableId: 'request_count', name: 'Guests waiting for an answer to their control request' },
+		{ variableId: 'control_count', name: 'Guests who control the screen from their phone' },
+		{ variableId: 'control_names', name: 'Names of the guests who have control' },
+		{ variableId: 'file_page', name: 'Page of the file buttons (1-based)' },
+		{ variableId: 'file_pages', name: 'Pages of file buttons for the selected guest' },
+		{ variableId: 'file_first', name: 'File number on the first file button' },
+		{ variableId: 'file_last', name: 'File number on the last used file button' },
+		{ variableId: 'file_total', name: 'Files of the selected guest' },
+		{ variableId: 'file_range', name: 'Files shown, e.g. 5-8/12' },
+		{ variableId: 'guest_page', name: 'Page of the guest buttons (1-based)' },
+		{ variableId: 'guest_pages', name: 'Pages of guest buttons' },
+		{ variableId: 'guest_first', name: 'Guest number on the first guest button' },
+		{ variableId: 'guest_last', name: 'Guest number on the last used guest button' },
+		{ variableId: 'guest_total', name: 'Number of guests' },
+		{ variableId: 'guest_range', name: 'Guests shown, e.g. 1-4/9' },
 		{ variableId: 'module_version', name: 'Version of this module' },
 		{ variableId: 'module_latest', name: 'Newest version of this module on GitHub' },
 		{ variableId: 'module_update_available', name: 'A newer module version is out (true/false)' },
 	]
 	for (let i = 1; i <= self.guestCount; i++) {
-		defs.push({ variableId: `guest_${i}`, name: `Guest ${i} name` })
+		defs.push({ variableId: `guest_${i}`, name: `Guest button ${i} on the current guest page: name` })
 	}
 	for (let i = 1; i <= self.slotCount; i++) {
 		defs.push({ variableId: `slot_${i}_name`, name: `Selected guest, file ${i}: name` })
 		defs.push({ variableId: `slot_${i}_kind`, name: `Selected guest, file ${i}: photo/video/audio` })
 		defs.push({ variableId: `slot_${i}_label`, name: `Selected guest, file ${i}: button text` })
 		defs.push({ variableId: `slot_${i}_duration`, name: `Selected guest, file ${i}: duration (m:ss)` })
-		defs.push({ variableId: `slot_${i}_caption`, name: `Selected guest, file ${i}: short text under the picture` })
+		defs.push({
+			variableId: `slot_${i}_caption`,
+			name: `Selected guest, file ${i}: text on the picture button (see Text on picture buttons)`,
+		})
+	}
+	for (let i = 1; i <= 4; i++) {
+		defs.push({ variableId: `request_${i}_name`, name: `Control request ${i}: guest name` })
+		defs.push({ variableId: `request_${i}_label`, name: `Control request ${i}: button text` })
 	}
 	for (let i = 1; i <= 8; i++) {
 		defs.push({ variableId: `marker_${i}`, name: `Playing file, marker ${i} label` })
@@ -67,10 +89,22 @@ function variableValues(self) {
 	v.selected_file_count = files.length
 
 	for (let i = 1; i <= self.guestCount; i++) {
-		v[`guest_${i}`] = c.guestName(guests[i - 1])
+		v[`guest_${i}`] = c.guestName(guests[self.guestOnPage(i) - 1])
+	}
+	for (const what of ['file', 'guest']) {
+		const key = what === 'file' ? 'files' : 'guests'
+		const n = self.total(key)
+		const o = self.offset(key)
+		const size = self.size(key)
+		v[`${what}_first`] = n ? o + 1 : 0
+		v[`${what}_last`] = Math.min(n, o + size)
+		v[`${what}_total`] = n
+		v[`${what}_range`] = n ? `${o + 1}-${Math.min(n, o + size)}/${n}` : '0'
+		v[`${what}_pages`] = Math.max(1, Math.ceil(n / size))
+		v[`${what}_page`] = o >= self.maxOffset(key) ? v[`${what}_pages`] : Math.floor(o / size) + 1
 	}
 	for (let i = 1; i <= self.slotCount; i++) {
-		const a = files[i - 1]
+		const a = files[self.fileOnPage(i) - 1]
 		v[`slot_${i}_name`] = a ? a.name : ''
 		v[`slot_${i}_kind`] = a ? a.kind : ''
 		v[`slot_${i}_duration`] = a && a.duration_ms ? mmss(a.duration_ms) : ''
@@ -81,9 +115,9 @@ function variableValues(self) {
 		}
 		v[`slot_${i}_label`] = label
 		let caption = ''
-		if (a) {
-			caption = a.ready ? shortName(a.name, 20) : '(syncing)'
-			if (a.duration_ms) caption = mmss(a.duration_ms) + '\n' + caption
+		if (a && self.captionMode !== 'none') {
+			caption = a.ready ? shortName(a.name, 14) : '(syncing)'
+			if (a.duration_ms && self.captionMode === 'name_length') caption = mmss(a.duration_ms) + '\n' + caption
 		}
 		v[`slot_${i}_caption`] = caption
 	}
@@ -118,6 +152,18 @@ function variableValues(self) {
 	const pg = pulpit ? c.guestNumberOfSet(pulpit.current_set_id) : 0
 	v.pulpit_guest = pg || ''
 	v.pulpit_guest_name = pg ? c.guestName(guests[pg - 1]) : ''
+
+	const reqs = c.requests()
+	v.request_count = reqs.length
+	for (let i = 1; i <= 4; i++) {
+		const r = reqs[i - 1]
+		const name = r ? r.guest || r.by || 'Guest' : ''
+		v[`request_${i}_name`] = name
+		v[`request_${i}_label`] = r ? `${shortName(name, 16)}\nasks for control` : ''
+	}
+	const ctls = c.controls()
+	v.control_count = ctls.length
+	v.control_names = ctls.map((x) => x.guest).join(', ')
 
 	const u = self.updates
 	v.module_version = u ? u.current : ''
