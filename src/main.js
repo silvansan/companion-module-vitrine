@@ -16,6 +16,7 @@ class VitrineInstance extends InstanceBase {
 		this.guestPage = 0
 		this.guestCount = 8
 		this.slotCount = 16
+		this.scrollRow = 0 // 0: scroll a whole page; N: scroll one row of N buttons
 		this.client = new VitrineClient()
 		this.client.on('connection', () => {
 			this.showStatus()
@@ -53,6 +54,7 @@ class VitrineInstance extends InstanceBase {
 		const apiKey = (secrets && secrets.apiKey) || config.apiKey || ''
 		this.guestCount = Math.max(1, Math.min(32, Number(config.guests) || 8))
 		this.slotCount = Math.max(1, Math.min(64, Number(config.slots) || 16))
+		this.scrollRow = Math.max(0, Math.min(16, Number(config.scrollRow) || 0))
 		this.setActionDefinitions(actionDefinitions(this))
 		this.setFeedbackDefinitions(feedbackDefinitions(this))
 		this.setVariableDefinitions(variableDefinitions(this))
@@ -92,8 +94,14 @@ class VitrineInstance extends InstanceBase {
 		this.selectedGuest = Math.max(1, Number(n) || 1)
 		this.clampGuest()
 		if (this.selectedGuest !== before) this.filePage = 0
-		// Keep the selected guest on the guest page that is shown.
-		this.guestPage = Math.floor((this.selectedGuest - 1) / this.guestCount)
+		// Keep the selected guest among the guest buttons shown.
+		const first = this.guestOnPage(1)
+		if (this.selectedGuest < first || this.selectedGuest >= first + this.guestCount) {
+			this.guestPage = Math.min(
+				Math.floor((this.selectedGuest - 1) / this.step('guests')),
+				this.pageCount('guests') - 1,
+			)
+		}
 		this.refresh()
 	}
 
@@ -104,12 +112,24 @@ class VitrineInstance extends InstanceBase {
 		this.guestPage = Math.min(this.guestPage, this.pageCount('guests') - 1)
 	}
 
-	// Paging: the file buttons show files filePage*slotCount+1 …, the guest buttons
-	// guests guestPage*guestCount+1 …, so any number fits on a few buttons.
+	// Scrolling: the buttons show a window of guests or files. ◀/▶ move it by a whole
+	// page or, with "Scroll by one row", by one row of buttons.
+	size(what) {
+		return what === 'guests' ? this.guestCount : this.slotCount
+	}
+
+	step(what) {
+		const size = this.size(what)
+		return this.scrollRow > 0 ? Math.min(this.scrollRow, size) : size
+	}
+
+	// Number of scroll positions (the last one shows the last guest or file).
 	pageCount(what) {
 		const n = what === 'guests' ? this.client.guests().length : this.client.files(this.selectedGuest).length
-		const size = what === 'guests' ? this.guestCount : this.slotCount
-		return Math.max(1, Math.ceil(n / size))
+		const size = this.size(what)
+		const step = this.step(what)
+		if (n <= size) return 1
+		return 1 + Math.ceil((n - size) / step)
 	}
 
 	page(what) {
@@ -134,11 +154,11 @@ class VitrineInstance extends InstanceBase {
 
 	// File number of the file button `slot` on the current page.
 	fileOnPage(slot) {
-		return this.filePage * this.slotCount + slot
+		return this.filePage * this.step('files') + slot
 	}
 
 	guestOnPage(slot) {
-		return this.guestPage * this.guestCount + slot
+		return this.guestPage * this.step('guests') + slot
 	}
 
 	// Variables and feedbacks follow every state message (several per second

@@ -137,3 +137,20 @@ test('control requests: oldest first, press gives, hold declines', async () => {
 	assert.strictEqual(p.steps[0].up[0].options.answer, 'give')
 	assert.strictEqual(p.steps[0][1000].actions[0].options.answer, 'decline')
 })
+
+test('scrolling by one row', () => {
+	const self = instance()
+	self.slotCount = 4 // two rows of 2
+	self.scrollRow = 2
+	self.refresh()
+	assert.strictEqual(self.values.file_pages, 3) // 1-4, 3-6, 5-7
+	self.turnPage('files', 'next')
+	assert.strictEqual(self.values.slot_1_name, 'F3')
+	assert.strictEqual(self.values.slot_4_name, 'F6')
+	self.turnPage('files', 'next')
+	assert.strictEqual(self.values.slot_1_name, 'F5')
+	assert.strictEqual(self.values.slot_3_name, 'F7')
+	assert.ok(!self.canPage('files', 'next'))
+	self.turnPage('files', 'prev')
+	assert.strictEqual(self.values.slot_1_name, 'F3')
+})
