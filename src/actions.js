@@ -86,7 +86,7 @@ function actionDefinitions(self) {
 			},
 		},
 		page: {
-			name: 'Scroll the guest or file buttons (next / previous page)',
+			name: 'Scroll the guest or file buttons (◀ / ▶)',
 			options: [
 				pageWhatOption,
 				{
@@ -97,11 +97,20 @@ function actionDefinitions(self) {
 					choices: [
 						{ id: 'next', label: 'Next page (right)' },
 						{ id: 'prev', label: 'Previous page (left)' },
-						{ id: 'first', label: 'First page' },
+						{ id: 'first', label: 'Back to the start' },
 					],
 				},
+				{
+					type: 'number',
+					id: 'by',
+					label: 'Buttons to scroll (0 = the connection setting: a page or one row)',
+					default: 0,
+					min: 0,
+					max: 64,
+					isVisible: (o) => o.dir !== 'first',
+				},
 			],
-			callback: (ev) => self.turnPage(ev.options.what, ev.options.dir),
+			callback: (ev) => self.turnPage(ev.options.what, ev.options.dir, ev.options.by),
 		},
 		toggle_file: {
 			name: 'Toggle file (tap: live, tap again: back to the default input)',

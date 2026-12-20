@@ -45,7 +45,7 @@ function presetDefinitions(self) {
 	for (const what of ['guests', 'files']) {
 		const label = what === 'guests' ? 'Guests' : 'Files'
 		const cat = what === 'guests' ? 'Guests' : 'Files of the selected guest'
-		const page = what === 'guests' ? `${v('guest_page')}/${v('guest_pages')}` : `${v('file_page')}/${v('file_pages')}`
+		const page = what === 'guests' ? v('guest_range') : v('file_range')
 		const grey = combineRgb(70, 70, 70)
 		presets[`${what}_page_prev`] = button(
 			cat,

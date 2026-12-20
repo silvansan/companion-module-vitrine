@@ -149,11 +149,14 @@ test('file feedback and presets use the picture', () => {
 		guestCount: 2,
 		slotCount: 2,
 		label: 'vitrine',
-		filePage: 0,
-		guestPage: 0,
+		fileOffset: 0,
+		guestOffset: 0,
 		fileOnPage: (n) => n,
 		guestOnPage: (n) => n,
-		pageCount: () => 1,
+		total: () => 0,
+		offset: () => 0,
+		size: () => 2,
+		maxOffset: () => 0,
 	}
 	self.client.apiKey = 'vik_x'
 	self.client.base = 'http://127.0.0.1:1'

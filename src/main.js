@@ -12,8 +12,8 @@ class VitrineInstance extends InstanceBase {
 	constructor(internal) {
 		super(internal)
 		this.selectedGuest = 1
-		this.filePage = 0 // pages of the file buttons, 0-based
-		this.guestPage = 0
+		this.fileOffset = 0 // files scrolled past on the file buttons
+		this.guestOffset = 0
 		this.guestCount = 8
 		this.slotCount = 16
 		this.scrollRow = 0 // 0: scroll a whole page; N: scroll one row of N buttons
@@ -93,14 +93,11 @@ class VitrineInstance extends InstanceBase {
 		const before = this.selectedGuest
 		this.selectedGuest = Math.max(1, Number(n) || 1)
 		this.clampGuest()
-		if (this.selectedGuest !== before) this.filePage = 0
+		if (this.selectedGuest !== before) this.fileOffset = 0
 		// Keep the selected guest among the guest buttons shown.
-		const first = this.guestOnPage(1)
+		const first = this.guestOffset + 1
 		if (this.selectedGuest < first || this.selectedGuest >= first + this.guestCount) {
-			this.guestPage = Math.min(
-				Math.floor((this.selectedGuest - 1) / this.step('guests')),
-				this.pageCount('guests') - 1,
-			)
+			this.guestOffset = Math.min(this.selectedGuest - 1, this.maxOffset('guests'))
 		}
 		this.refresh()
 	}
@@ -108,57 +105,65 @@ class VitrineInstance extends InstanceBase {
 	clampGuest() {
 		const count = this.client.guests().length
 		if (count > 0 && this.selectedGuest > count) this.selectedGuest = count
-		this.filePage = Math.min(this.filePage, this.pageCount('files') - 1)
-		this.guestPage = Math.min(this.guestPage, this.pageCount('guests') - 1)
+		this.fileOffset = Math.min(this.fileOffset, this.maxOffset('files'))
+		this.guestOffset = Math.min(this.guestOffset, this.maxOffset('guests'))
 	}
 
-	// Scrolling: the buttons show a window of guests or files. ◀/▶ move it by a whole
-	// page or, with "Scroll by one row", by one row of buttons.
+	// Scrolling: the guest and file buttons show a window of the list. Each ◀/▶ button
+	// moves it by its own number of buttons, or by the connection's default (a whole
+	// page, or one row).
 	size(what) {
 		return what === 'guests' ? this.guestCount : this.slotCount
 	}
 
-	step(what) {
+	total(what) {
+		return what === 'guests' ? this.client.guests().length : this.client.files(this.selectedGuest).length
+	}
+
+	offset(what) {
+		return what === 'guests' ? this.guestOffset : this.fileOffset
+	}
+
+	defaultStep(what) {
 		const size = this.size(what)
 		return this.scrollRow > 0 ? Math.min(this.scrollRow, size) : size
 	}
 
-	// Number of scroll positions (the last one shows the last guest or file).
-	pageCount(what) {
-		const n = what === 'guests' ? this.client.guests().length : this.client.files(this.selectedGuest).length
+	// Furthest the window can go. Scrolling by pages stops at the last page (which can
+	// be part-filled, like the tablets); scrolling by rows stops when the last item
+	// reaches the last button.
+	maxOffset(what) {
+		const n = this.total(what)
 		const size = this.size(what)
-		const step = this.step(what)
-		if (n <= size) return 1
-		return 1 + Math.ceil((n - size) / step)
-	}
-
-	page(what) {
-		return what === 'guests' ? this.guestPage : this.filePage
+		if (n <= size) return 0
+		if (this.scrollRow > 0) return n - size
+		return Math.floor((n - 1) / size) * size
 	}
 
 	canPage(what, dir) {
-		const p = this.page(what)
-		return dir === 'prev' ? p > 0 : p < this.pageCount(what) - 1
+		const o = this.offset(what)
+		return dir === 'prev' ? o > 0 : o < this.maxOffset(what)
 	}
 
-	turnPage(what, dir) {
-		const count = this.pageCount(what)
-		let p = this.page(what)
-		if (dir === 'first') p = 0
-		else if (dir === 'prev') p = Math.max(0, p - 1)
-		else p = Math.min(count - 1, p + 1)
-		if (what === 'guests') this.guestPage = p
-		else this.filePage = p
+	// dir: next, prev or first; by: buttons to move (0 = the default).
+	turnPage(what, dir, by) {
+		const step = Number(by) > 0 ? Number(by) : this.defaultStep(what)
+		let o = this.offset(what)
+		if (dir === 'first') o = 0
+		else if (dir === 'prev') o = Math.max(0, o - step)
+		else o = Math.min(this.maxOffset(what), o + step)
+		if (what === 'guests') this.guestOffset = o
+		else this.fileOffset = o
 		this.refresh()
 	}
 
-	// File number of the file button `slot` on the current page.
+	// File number of file button `slot` (1-based) in the window shown.
 	fileOnPage(slot) {
-		return this.filePage * this.step('files') + slot
+		return this.fileOffset + slot
 	}
 
 	guestOnPage(slot) {
-		return this.guestPage * this.step('guests') + slot
+		return this.guestOffset + slot
 	}
 
 	// Variables and feedbacks follow every state message (several per second

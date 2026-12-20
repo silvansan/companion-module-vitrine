@@ -35,8 +35,16 @@ function variableDefinitions(self) {
 		{ variableId: 'control_names', name: 'Names of the guests who have control' },
 		{ variableId: 'file_page', name: 'Page of the file buttons (1-based)' },
 		{ variableId: 'file_pages', name: 'Pages of file buttons for the selected guest' },
+		{ variableId: 'file_first', name: 'File number on the first file button' },
+		{ variableId: 'file_last', name: 'File number on the last used file button' },
+		{ variableId: 'file_total', name: 'Files of the selected guest' },
+		{ variableId: 'file_range', name: 'Files shown, e.g. 5-8/12' },
 		{ variableId: 'guest_page', name: 'Page of the guest buttons (1-based)' },
 		{ variableId: 'guest_pages', name: 'Pages of guest buttons' },
+		{ variableId: 'guest_first', name: 'Guest number on the first guest button' },
+		{ variableId: 'guest_last', name: 'Guest number on the last used guest button' },
+		{ variableId: 'guest_total', name: 'Number of guests' },
+		{ variableId: 'guest_range', name: 'Guests shown, e.g. 1-4/9' },
 		{ variableId: 'module_version', name: 'Version of this module' },
 		{ variableId: 'module_latest', name: 'Newest version of this module on GitHub' },
 		{ variableId: 'module_update_available', name: 'A newer module version is out (true/false)' },
@@ -80,10 +88,18 @@ function variableValues(self) {
 	for (let i = 1; i <= self.guestCount; i++) {
 		v[`guest_${i}`] = c.guestName(guests[self.guestOnPage(i) - 1])
 	}
-	v.file_page = self.filePage + 1
-	v.file_pages = self.pageCount('files')
-	v.guest_page = self.guestPage + 1
-	v.guest_pages = self.pageCount('guests')
+	for (const what of ['file', 'guest']) {
+		const key = what === 'file' ? 'files' : 'guests'
+		const n = self.total(key)
+		const o = self.offset(key)
+		const size = self.size(key)
+		v[`${what}_first`] = n ? o + 1 : 0
+		v[`${what}_last`] = Math.min(n, o + size)
+		v[`${what}_total`] = n
+		v[`${what}_range`] = n ? `${o + 1}-${Math.min(n, o + size)}/${n}` : '0'
+		v[`${what}_pages`] = Math.max(1, Math.ceil(n / size))
+		v[`${what}_page`] = o >= self.maxOffset(key) ? v[`${what}_pages`] : Math.floor(o / size) + 1
+	}
 	for (let i = 1; i <= self.slotCount; i++) {
 		const a = files[self.fileOnPage(i) - 1]
 		v[`slot_${i}_name`] = a ? a.name : ''
