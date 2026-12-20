@@ -24,13 +24,21 @@ class VitrineClient extends EventEmitter {
 		this.timer = null
 		this.stopped = true
 		this.lastPosAt = 0
+		this.images = new Map() // url → { png64 } once loaded, { png64: null } while loading or unavailable
+		this.imagesUnsupported = false
 	}
 
 	configure({ host, port, apiKey }) {
 		// Accept "http://1.2.3.4:8090/" too: keep only the host name.
-		const clean = String(host || '127.0.0.1').trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/:\d+$/, '')
+		const clean = String(host || '127.0.0.1')
+			.trim()
+			.replace(/^https?:\/\//i, '')
+			.replace(/\/.*$/, '')
+			.replace(/:\d+$/, '')
 		this.base = `http://${clean || '127.0.0.1'}:${port || 8090}`
 		this.apiKey = (apiKey || '').trim()
+		this.images.clear()
+		this.imagesUnsupported = false
 	}
 
 	start() {
@@ -118,6 +126,52 @@ class VitrineClient extends EventEmitter {
 		if (res.status === 401) throw new Error('The API key was refused. Create a new one on the agent settings page.')
 		if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`)
 		return data
+	}
+
+	// ---------- button pictures ----------
+
+	// The file's picture as base64 PNG of w×h pixels (scaled to cover and cropped by the
+	// agent, dim = percent darker), or null while it loads or if there is none. When it
+	// arrives, 'images' is emitted so the feedbacks can be checked again.
+	buttonImage(asset, w, h, dim) {
+		if (!asset || !asset.ready || !asset.thumb || this.imagesUnsupported || !this.apiKey) return null
+		w = Math.max(1, Math.min(512, Math.round(w)))
+		h = Math.max(1, Math.min(512, Math.round(h)))
+		const url = `${asset.thumb}${asset.thumb.includes('?') ? '&' : '?'}w=${w}&h=${h}&dim=${dim || 0}`
+		const hit = this.images.get(url)
+		if (hit) return hit.png64
+		if (this.images.size > 500) this.images.clear()
+		const entry = { png64: null }
+		this.images.set(url, entry)
+		this.fetchImage(url)
+			.then((png64) => {
+				entry.png64 = png64
+				if (png64) this.emit('images')
+			})
+			.catch(() => {
+				// Not on the agent (any more): try again later.
+				setTimeout(() => {
+					if (this.images.get(url) === entry) this.images.delete(url)
+				}, 30000)
+			})
+		return null
+	}
+
+	async fetchImage(url) {
+		const res = await fetch(this.base + url, {
+			headers: { Authorization: 'Bearer ' + this.apiKey },
+			signal: AbortSignal.timeout(5000),
+		})
+		if (!res.ok) throw new Error(`HTTP ${res.status}`)
+		if (!(res.headers.get('content-type') || '').startsWith('image/png')) {
+			// An older agent ignores the size and sends the tablet's JPEG.
+			if (!this.imagesUnsupported) {
+				this.imagesUnsupported = true
+				this.emit('log', 'warn', 'Update the Vitrine agent on the vMix PC to see pictures on the file buttons.')
+			}
+			return null
+		}
+		return Buffer.from(await res.arrayBuffer()).toString('base64')
 	}
 
 	post(path, body) {

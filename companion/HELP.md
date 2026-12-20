@@ -19,11 +19,15 @@ Guests are numbered like the chips on the tablet (1 = first guest of the current
 - **Clear screen**, **Stop audio**, **Play / pause**, **Play from the start**, **Skip forward / back**, **Go to time**, **Jump to marker**, **Add marker here**.
 - **Show guest on the pulpit tablet** and **Pulpit tablet: go to page**.
 
-Presets: _Guests_ (a row of guest buttons), _Files of the selected guest_ (button text from `slot_N_label`, red while live, orange while being sent), _Screen_ (Clear screen, Now live), _Video and audio_, _Markers_, _Pulpit tablet_.
+Presets: _Guests_ (a row of guest buttons), _Files of the selected guest_ (the file's picture with its name and length below, the strip under the picture red while live and orange while being sent), _Files of the selected guest (text only)_ (the older text buttons, from `slot_N_label`), _Screen_ (Clear screen, Now live), _Video and audio_, _Markers_, _Pulpit tablet_.
+
+### Pictures on the file buttons
+
+The **File picture** feedback puts the picture of a file (photo, video frame or audio card) on a button: _Picture on top, text below_ or _Whole button, darkened under the text_. The file presets already have it; on buttons made with an older version of this module, add the feedback (same guest and file number as the button) or drag the preset again. Pictures need a Vitrine agent newer than 0.2.0 on the vMix PC; with an older agent the buttons stay text-only and the log says to update it.
 
 ### Variables
 
-`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`.
+`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `slot_N_caption`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`.
 
 ### Lights and mics with triggers
 

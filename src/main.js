@@ -23,6 +23,8 @@ class VitrineInstance extends InstanceBase {
 			this.refresh()
 		})
 		this.client.on('state', () => this.refresh())
+		this.client.on('images', () => this.checkFeedbacks('file_image'))
+		this.client.on('log', (level, msg) => this.log(level, msg))
 	}
 
 	async init(config, _isFirstInit, secrets) {

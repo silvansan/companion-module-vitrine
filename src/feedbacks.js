@@ -38,6 +38,36 @@ function feedbackDefinitions(self) {
 			options: [guestOption, fileOption],
 			callback: (fb) => c.isPending(assetAt(fb.options)),
 		},
+		file_image: {
+			type: 'advanced',
+			name: 'File picture',
+			description: 'Shows the picture of the file (photo, video frame or audio card) on the button',
+			options: [
+				guestOption,
+				fileOption,
+				{
+					type: 'dropdown',
+					id: 'layout',
+					label: 'Layout',
+					default: 'top',
+					choices: [
+						{ id: 'top', label: 'Picture on top, text below' },
+						{ id: 'full', label: 'Whole button, darkened under the text' },
+					],
+				},
+			],
+			callback: (fb) => {
+				const a = c.fileAt(guestOf(fb.options), fb.options.file)
+				const w = (fb.image && fb.image.width) || 72
+				const h = (fb.image && fb.image.height) || 72
+				if (fb.options.layout === 'full') {
+					const png64 = c.buttonImage(a, w, h, 45)
+					return png64 ? { png64, pngalignment: 'center:center' } : {}
+				}
+				const png64 = c.buttonImage(a, w, Math.min(h, Math.round((w * 9) / 16)), 0)
+				return png64 ? { png64, pngalignment: 'center:top' } : {}
+			},
+		},
 		guest_selected: {
 			type: 'boolean',
 			name: 'Guest is selected',
