@@ -18,6 +18,9 @@ class VitrineInstance extends InstanceBase {
 		this.slotCount = 16
 		this.scrollRow = 0 // 0: scroll a whole page; N: scroll one row of N buttons
 		this.captionMode = 'name'
+		// The file and guest buttons that are really placed (button id → slot number), so
+		// scrolling knows how many buttons show at once without having to be told.
+		this.placed = { files: new Map(), guests: new Map() }
 		this.client = new VitrineClient()
 		this.client.on('connection', () => {
 			this.showStatus()
@@ -61,6 +64,8 @@ class VitrineInstance extends InstanceBase {
 		this.setFeedbackDefinitions(feedbackDefinitions(this))
 		this.setVariableDefinitions(variableDefinitions(this))
 		this.setPresetDefinitions(presetDefinitions(this))
+		this.subscribeActions('toggle_file', 'take_file', 'select_guest')
+		this.subscribeFeedbacks('file_image', 'file_live', 'file_pending', 'guest_selected', 'guest_live')
 		this.updateStatus(InstanceStatus.Connecting)
 		this.client.configure({ host: config.host, port: config.port, apiKey })
 		this.client.start()
@@ -72,6 +77,7 @@ class VitrineInstance extends InstanceBase {
 	async destroy() {
 		this.client.stop()
 		this.updates.stop()
+		clearTimeout(this.refreshTimer)
 	}
 
 	// The connection status, with a note when a newer module version is out (shown in
@@ -98,7 +104,7 @@ class VitrineInstance extends InstanceBase {
 		if (this.selectedGuest !== before) this.fileOffset = 0
 		// Keep the selected guest among the guest buttons shown.
 		const first = this.guestOffset + 1
-		if (this.selectedGuest < first || this.selectedGuest >= first + this.guestCount) {
+		if (this.selectedGuest < first || this.selectedGuest >= first + this.size('guests')) {
 			this.guestOffset = Math.min(this.selectedGuest - 1, this.maxOffset('guests'))
 		}
 		this.refresh()
@@ -115,7 +121,26 @@ class VitrineInstance extends InstanceBase {
 	// moves it by its own number of buttons, or by the connection's default (a whole
 	// page, or one row).
 	size(what) {
+		const placed = this.placed[what]
+		if (placed.size) return Math.max(...placed.values())
 		return what === 'guests' ? this.guestCount : this.slotCount
+	}
+
+	// Called by the subscribe/unsubscribe of file and guest buttons on the dynamic page.
+	trackButton(what, id, slot) {
+		const before = this.size(what)
+		if (slot > 0) this.placed[what].set(id, slot)
+		else this.placed[what].delete(id)
+		if (this.size(what) !== before) {
+			this.clampGuest()
+			this.refreshSoon()
+		}
+	}
+
+	// Many buttons subscribe at once at start-up: refresh once after them.
+	refreshSoon() {
+		clearTimeout(this.refreshTimer)
+		this.refreshTimer = setTimeout(() => this.refresh(), 50)
 	}
 
 	total(what) {
