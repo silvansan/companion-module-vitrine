@@ -14,6 +14,21 @@ function mmss(ms) {
 	return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`
 }
 
+// What went wrong, in words for the connection status and the log. fetch() only says
+// "fetch failed"; the reason is in its cause.
+function explain(e, base) {
+	const code = (e.cause && e.cause.code) || ''
+	if (code === 'ECONNREFUSED') {
+		return `Nothing answers at ${base}. Check the port, and that the Vitrine agent is running and listens on this address.`
+	}
+	if (e.name === 'TimeoutError' || code === 'ETIMEDOUT' || code === 'UND_ERR_CONNECT_TIMEOUT') {
+		return `No answer from ${base}. Check the address, the network and the firewall on the vMix PC.`
+	}
+	if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return `Unknown address: ${base}. Check the agent address.`
+	if (e.cause) return `Can't reach ${base}: ${code || e.cause.message || e.message}`
+	return e.message
+}
+
 class VitrineClient extends EventEmitter {
 	constructor() {
 		super()
@@ -23,6 +38,8 @@ class VitrineClient extends EventEmitter {
 		this.ws = null
 		this.timer = null
 		this.stopped = true
+		this.attempt = 0 // changes on every start/stop, so an older try can't report any more
+		this.loggedError = ''
 		this.lastPosAt = 0
 		this.images = new Map() // url → { png64 } once loaded, { png64: null } while loading or unavailable
 		this.imagesUnsupported = false
@@ -49,6 +66,8 @@ class VitrineClient extends EventEmitter {
 
 	stop() {
 		this.stopped = true
+		this.attempt++
+		this.loggedError = ''
 		clearTimeout(this.timer)
 		if (this.ws) {
 			try {
@@ -65,6 +84,14 @@ class VitrineClient extends EventEmitter {
 		const changed = ok !== this.connected || error !== this.error
 		this.connected = ok
 		this.error = error
+		// Each problem goes in the log once, not at every retry.
+		if (ok) {
+			this.loggedError = ''
+			if (changed) this.emit('log', 'info', `Connected to the Vitrine agent at ${this.base}`)
+		} else if (error && error !== this.loggedError) {
+			this.loggedError = error
+			this.emit('log', 'error', error)
+		}
 		if (changed) this.emit('connection', ok, error)
 	}
 
@@ -76,6 +103,7 @@ class VitrineClient extends EventEmitter {
 
 	async connect() {
 		if (this.stopped) return
+		const attempt = this.attempt
 		if (!this.apiKey) {
 			this.setConnected(false, 'No API key. Create one on the agent settings page (Integrations).')
 			return
@@ -83,10 +111,12 @@ class VitrineClient extends EventEmitter {
 		try {
 			await this.loadCatalog()
 		} catch (e) {
-			this.setConnected(false, e.message)
+			if (attempt !== this.attempt) return
+			this.setConnected(false, explain(e, this.base))
 			this.retry(5000)
 			return
 		}
+		if (attempt !== this.attempt) return
 		const url = this.base.replace(/^http/, 'ws') + '/ws?key=' + encodeURIComponent(this.apiKey)
 		let ws
 		try {
@@ -97,7 +127,9 @@ class VitrineClient extends EventEmitter {
 			return
 		}
 		this.ws = ws
-		ws.onopen = () => this.setConnected(true, '')
+		ws.onopen = () => {
+			if (this.ws === ws) this.setConnected(true, '')
+		}
 		ws.onmessage = (ev) => this.onMessage(ev.data)
 		ws.onclose = () => {
 			if (this.ws !== ws) return
