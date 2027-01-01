@@ -7,6 +7,7 @@ const { feedbackDefinitions } = require('./feedbacks')
 const { variableDefinitions, variableValues } = require('./variables')
 const { presetDefinitions } = require('./presets')
 const { UpdateChecker } = require('./updates')
+const { TakePulse } = require('./take')
 
 class VitrineInstance extends InstanceBase {
 	constructor(internal) {
@@ -31,6 +32,13 @@ class VitrineInstance extends InstanceBase {
 			this.refresh()
 		})
 		this.client.on('state', () => this.refresh())
+		// Files sent since the module started, for triggers.
+		this.take = new TakePulse(() => this.checkFeedbacks('file_sent'))
+		this.client.on('take', (take) => {
+			this.take.sent(this.client, take)
+			this.refresh() // the variables first: a trigger's actions may use them
+			this.take.start()
+		})
 		this.updates = new UpdateChecker()
 		this.updates.on('checked', () => {
 			if (this.updates.available) {
@@ -77,6 +85,7 @@ class VitrineInstance extends InstanceBase {
 	async destroy() {
 		this.client.stop()
 		this.updates.stop()
+		this.take.stop()
 		clearTimeout(this.refreshTimer)
 	}
 

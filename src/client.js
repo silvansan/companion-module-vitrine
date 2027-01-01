@@ -194,6 +194,8 @@ class VitrineClient extends EventEmitter {
 		}
 		if (msg.type === 'state') {
 			this.status = msg
+			const take = this.detectTake(msg.engine || {})
+			if (take) this.emit('take', take)
 			this.emit('state')
 		} else if (msg.type === 'catalog') {
 			this.loadCatalog().catch(() => {})
@@ -203,6 +205,30 @@ class VitrineClient extends EventEmitter {
 		} else if (msg.type === 'settings' && this.catalog) {
 			this.catalog.settings = msg.settings
 		}
+	}
+
+	// ---------- a tile was sent ----------
+
+	// Compares each live state with the one before: returns the file that has just gone live
+	// ({ assetId, entryId, background }), or null. The agent reports a file as pending while
+	// it is being sent, so sending the file that is already live counts too. What is live
+	// when the connection opens is not a new send.
+	detectTake(e) {
+		const before = this.takeSocket === this.ws ? this.engineBefore : null
+		this.takeSocket = this.ws
+		this.engineBefore = e
+		if (!before) return null
+		const sent = (was, now, error) => {
+			if (!now.asset_id || now.pending_id) return now.asset_id && now.asset_id !== was.asset_id
+			if (was.pending_id) return was.pending_id === now.asset_id && !error
+			return now.asset_id !== was.asset_id || (now.entry_id || 0) !== (was.entry_id || 0)
+		}
+		if (sent(before, e, e.error)) return { assetId: e.asset_id, entryId: e.entry_id || 0, background: false }
+		const au = e.audio || {}
+		if (sent(before.audio || {}, au, e.error)) {
+			return { assetId: au.asset_id, entryId: au.entry_id || 0, background: true }
+		}
+		return null
 	}
 
 	// ---------- reading the catalog ----------
@@ -247,6 +273,17 @@ class VitrineClient extends EventEmitter {
 			if (f >= 0) return { guest: g + 1, file: f + 1 }
 		}
 		return { guest: 0, file: 0 }
+	}
+
+	// The same for a tile: the entry says which guest's tile it was when several guests have
+	// the file, and which of a guest's clips of one video.
+	locateTile(assetId, entryId) {
+		const sets = this.guests()
+		for (let g = 0; entryId && g < sets.length; g++) {
+			const f = (sets[g].entries || []).filter((x) => this.asset(x.asset_id)).findIndex((x) => x.id === entryId)
+			if (f >= 0) return { guest: g + 1, file: f + 1 }
+		}
+		return this.locate(assetId)
 	}
 
 	pulpitScreens() {

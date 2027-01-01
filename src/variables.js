@@ -19,6 +19,12 @@ function variableDefinitions(self) {
 		{ variableId: 'live_guest', name: 'Guest number of the live file' },
 		{ variableId: 'live_guest_name', name: 'Guest name of the live file' },
 		{ variableId: 'live_file', name: 'File number of the live file' },
+		{ variableId: 'sent_count', name: 'Files sent to the projector since the module started' },
+		{ variableId: 'sent_kind', name: 'Last file sent: photo, video or audio' },
+		{ variableId: 'sent_name', name: 'Last file sent: name' },
+		{ variableId: 'sent_guest', name: 'Last file sent: guest number' },
+		{ variableId: 'sent_guest_name', name: 'Last file sent: guest name' },
+		{ variableId: 'sent_file', name: 'Last file sent: file number' },
 		{ variableId: 'on_screen_kind', name: 'What is on the projector mix: none, photo, video or audio' },
 		{ variableId: 'audio_playing', name: 'An audio file plays behind the default input (true/false)' },
 		{ variableId: 'playing', name: 'A video or audio is playing and not paused (true/false)' },
@@ -133,6 +139,14 @@ function variableValues(self) {
 	v.live_guest = where.guest || ''
 	v.live_guest_name = where.guest ? c.guestName(guests[where.guest - 1]) : ''
 	v.live_file = where.file || ''
+
+	const sent = (self.take && self.take.last) || {}
+	v.sent_count = self.take ? self.take.count : 0
+	v.sent_kind = sent.kind || ''
+	v.sent_name = sent.name || ''
+	v.sent_guest = sent.guest || ''
+	v.sent_guest_name = sent.guestName || ''
+	v.sent_file = sent.file || ''
 
 	const p = c.playing()
 	v.playing = p && !p.paused ? 'true' : 'false'
