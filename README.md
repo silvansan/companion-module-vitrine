@@ -6,6 +6,7 @@ A [Bitfocus Companion](https://bitfocus.io/companion) module for [Vitrine](https
 - Toggle like the tablet: press → live, press again → back to the default input.
 - Video/audio transport: play/pause, from the start, ±10/30 s, go to time, markers (jump, add).
 - Pulpit tablet: show a guest, go to a page.
+- A signal every time a file is sent to the projector, for Companion triggers, e.g. to start a vMix overlay.
 - Variables such as `live_kind` (`none` / `photo` / `video` / `audio`) and `time_left_s` for Companion triggers, e.g. dim the DMX lights and open the playback channel on a Behringer Wing while a video plays.
 
 Buttons are text only for now (file kind, duration and name).

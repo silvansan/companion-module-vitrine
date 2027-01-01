@@ -48,7 +48,20 @@ Companion can't update a module that was imported as a package, so the module ch
 
 ### Variables
 
-`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `slot_N_caption`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`, `module_version`, `module_latest`, `module_update_available`.
+`live_kind` is `none`, `photo`, `video` or `audio` (audio also when it plays behind the default input). Others: `live_name`, `live_guest`, `live_guest_name`, `live_file`, `sent_count`, `sent_kind`, `sent_name`, `sent_guest`, `sent_guest_name`, `sent_file`, `on_screen_kind`, `audio_playing`, `playing`, `paused`, `position`, `duration`, `time_left`, `time_left_s`, `marker_count`, `marker_1`…`marker_8`, `guest_1`…, `selected_guest`, `selected_guest_name`, `slot_N_name`, `slot_N_kind`, `slot_N_label`, `slot_N_duration`, `slot_N_caption`, `pulpit_guest`, `pulpit_guest_name`, `service_name`, `connected`, `vmix_ok`, `module_version`, `module_latest`, `module_update_available`.
+
+### Do something every time a tile is sent
+
+Every time a file is sent to the projector, from a tablet, a guest's phone or a Stream Deck, the feedback **A file was just sent to the projector** is true for half a second. It also fires when another file follows, or the same file is sent again. Use it to start anything Companion can do, for example a vMix overlay:
+
+1. **Triggers → Add trigger**.
+2. Event: **On condition becoming true**.
+3. Condition: **Vitrine: A file was just sent to the projector**. _Kind_ limits it to photos, videos or audio, _Guest number_ to one guest.
+4. Actions: whatever should happen, e.g. your vMix connection's overlay action.
+
+It fires once the file is live in vMix, not when a send fails. To undo it when the screen goes back to the default input, add a second trigger with the same event and the condition **Vitrine: What is live** = _Nothing (default input)_.
+
+The actions can use what was sent: `sent_name`, `sent_kind`, `sent_guest`, `sent_guest_name`, `sent_file`; `sent_count` goes up by one each time.
 
 ### Lights and mics with triggers
 

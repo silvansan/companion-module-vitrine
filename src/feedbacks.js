@@ -57,6 +57,30 @@ function feedbackDefinitions(self) {
 			options: [guestOption, fileOption],
 			callback: (fb) => c.isPending(assetAt(fb.options)),
 		},
+		file_sent: {
+			type: 'boolean',
+			name: 'A file was just sent to the projector (for triggers)',
+			description:
+				'True for half a second after every send, from a tablet, a phone or Companion, also when the same file is sent again. In a trigger, use it as the condition with the event "On condition becoming true".',
+			defaultStyle: { bgcolor: RED, color: WHITE },
+			options: [
+				{
+					type: 'dropdown',
+					id: 'kind',
+					label: 'Kind',
+					default: 'any',
+					choices: [
+						{ id: 'any', label: 'Any file' },
+						{ id: 'screen', label: 'Any file shown on the projector (not audio behind the default input)' },
+						{ id: 'photo', label: 'Photo' },
+						{ id: 'video', label: 'Video' },
+						{ id: 'audio', label: 'Audio' },
+					],
+				},
+				{ ...guestOption, label: 'Guest number (0 = any guest)' },
+			],
+			callback: (fb) => self.take.matches(fb.options),
+		},
 		file_image: {
 			...trackFile,
 			type: 'advanced',
